@@ -6,6 +6,10 @@ FROM php:${PHP_VERSION}-fpm-alpine${ALPINE_VERSION} AS runtime
 LABEL org.opencontainers.image.source="https://github.com/TrucksNL/php-fpm" \
       org.opencontainers.image.description="TrucksNL PHP-FPM base image"
 
+# Exact PHP version (including patch), inherited from the PHP_VERSION env var of the base image.
+# (The PHP_VERSION build arg above only holds the minor version and is not in scope in this stage.)
+LABEL io.trucksnl.php-version="${PHP_VERSION}"
+
 COPY --link --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 
 # php-fpm-healthcheck is pinned to a commit instead of master so builds are reproducible.

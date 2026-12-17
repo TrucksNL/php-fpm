@@ -153,6 +153,25 @@ jobs:
             $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
             $(printf '${{ env.GHCR_REPO }}@sha256:%s ' *)
 
+      - name: Tag with exact PHP version
+        env:
+          IMAGE: ${{ env.GHCR_REPO }}:${{ matrix.php-version }}-alpine${{ matrix.alpine-version }}-v${{ github.run_number }}
+        run: |
+          # Ask the image itself, so the tag can never disagree with what is inside
+          php_version="$(docker run --rm --entrypoint php "$IMAGE" -r 'echo PHP_VERSION;')"
+          echo "Exact PHP version: $php_version"
+          case "$php_version" in
+            ${{ matrix.php-version }}.*) ;;
+            *) echo "PHP $php_version does not match ${{ matrix.php-version }}"; exit 1 ;;
+          esac
+
+          # e.g. 8.4.5-alpine3.24
+          docker buildx imagetools create \
+            -t "${{ env.GHCR_REPO }}:${php_version}-alpine${{ matrix.alpine-version }}" \
+            "$IMAGE"
+
+          echo "- \`${{ env.GHCR_REPO }}:${{ matrix.php-version }}-alpine${{ matrix.alpine-version }}\`: PHP \`$php_version\`" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Inspect image
         run: |
           docker buildx imagetools inspect ${{ env.GHCR_REPO }}:${{ matrix.php-version }}-alpine${{ matrix.alpine-version }}-v${{ github.run_number }}
@@ -221,6 +240,25 @@ jobs:
           docker run --rm --entrypoint sh \
             ${{ env.GHCR_REPO }}:${{ env.IMAGE_TAG }}-v${{ github.run_number }}-build \
             -c 'git --version && ssh -V && test "$(id -un)" = www-data && ssh-keygen -F ssh.bitbucket.org -f /etc/ssh/ssh_known_hosts'
+
+      - name: Tag with exact PHP version
+        env:
+          IMAGE: ${{ env.GHCR_REPO }}:${{ env.IMAGE_TAG }}-v${{ github.run_number }}-build
+        run: |
+          # Ask the image itself, so the tag can never disagree with what is inside
+          php_version="$(docker run --rm --entrypoint php "$IMAGE" -r 'echo PHP_VERSION;')"
+          echo "Exact PHP version: $php_version"
+          case "$php_version" in
+            ${{ matrix.php-version }}.*) ;;
+            *) echo "PHP $php_version does not match ${{ matrix.php-version }}"; exit 1 ;;
+          esac
+
+          # e.g. 8.4.5-alpine3.24-build
+          docker buildx imagetools create \
+            -t "${{ env.GHCR_REPO }}:${php_version}-alpine${{ matrix.alpine-version }}-build" \
+            "$IMAGE"
+
+          echo "- \`${{ env.GHCR_REPO }}:${{ matrix.php-version }}-alpine${{ matrix.alpine-version }}-build\`: PHP \`$php_version\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Inspect image
         run: |
