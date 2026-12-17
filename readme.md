@@ -13,6 +13,14 @@ Every PHP/Alpine combination is published in two variants. Both run as `www-data
 
 The same suffix applies to the `-v<run>` and `-alpine-latest` tags, e.g. `8.4-alpine-latest-build`.
 
+## Exact PHP version
+
+The tags above follow the PHP minor version. To see which exact PHP version (including patch) an image contains:
+
+- Each image has an `io.trucksnl.php-version` label: `docker inspect --format '{{ index .Config.Labels "io.trucksnl.php-version" }}' <image>`
+- Each published image also gets an extra tag with the exact version, e.g. `8.4.5-alpine3.24` and `8.4.5-alpine3.24-build`. These tags stay put, while `8.4-alpine3.24` moves to the newest patch release.
+- The CI run summary lists the exact version of every published image.
+
 Example multi-stage build:
 
 ```dockerfile
